@@ -1,2 +1,12 @@
-# verity-name-generator
-Public Verity name generator website
+# Верити · Генератор имён
+
+Публичный статический сайт: введи имя, чтобы преобразовать последнее слово по правилу верити — убрать конечную гласную и добавить `ити`. История сохраняется только в браузере посетителя.
+
+## Сайт
+
+После успешного запуска GitHub Actions сайт будет доступен по адресу:
+<https://tamerlankorovin-boop.github.io/verity-name-generator/>
+
+## Публикация
+
+Каждое обновление ветки `main` автоматически публикуется в GitHub Pages через workflow `Deploy site to GitHub Pages`.

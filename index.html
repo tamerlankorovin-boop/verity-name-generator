@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b20">
+  <meta name="description" content="Преобразуй любое имя на язык верити — бесплатно и прямо в браузере.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <title>Верити · Генератор имён</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: dark;
+      --bg: #0a0714;
+      --panel: rgba(20, 14, 44, .78);
+      --violet: #b07cff;
+      --cyan: #6fe3ff;
+      --pink: #ff7ce0;
+      --text: #eae4ff;
+      --muted: #9b91bd;
+    }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 18px 28px;
+      display: grid;
+      place-items: center;
+      overflow-x: hidden;
+      color: var(--text);
+      background: radial-gradient(ellipse at 20% 0%, #241a4a 0, #150f2b 38%, var(--bg) 78%);
+      font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    body::before, body::after {
+      content: "";
+      position: fixed;
+      z-index: -1;
+      width: 360px;
+      height: 360px;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: .24;
+      pointer-events: none;
+    }
+    body::before { top: -180px; left: -100px; background: #6b2fff; }
+    body::after { right: -120px; bottom: -180px; background: #00c2ff; }
+    main { width: min(100%, 720px); }
+    header { margin-bottom: 30px; text-align: center; }
+    .sigil { display: block; width: 62px; height: 62px; margin: 0 auto 12px; }
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 7vw, 3rem);
+      line-height: 1.1;
+      background: linear-gradient(100deg, var(--cyan), var(--violet) 48%, var(--pink));
+      background-clip: text;
+      color: transparent;
+    }
+    header p { margin: 10px 0 0; color: var(--muted); }
+    header strong { color: var(--cyan); }
+    .panel {
+      padding: clamp(20px, 5vw, 30px);
+      border: 1px solid rgba(176, 124, 255, .25);
+      border-radius: 24px;
+      background: var(--panel);
+      box-shadow: 0 20px 60px #0008, inset 0 1px #ffffff0f;
+      backdrop-filter: blur(14px);
+    }
+    form { display: flex; flex-wrap: wrap; gap: 12px; }
+    input {
+      flex: 1 1 240px;
+      min-width: 0;
+      padding: 15px 18px;
+      border: 2px solid rgba(176, 124, 255, .3);
+      border-radius: 15px;
+      outline: none;
+      background: rgba(10, 7, 20, .8);
+      color: var(--text);
+      font: inherit;
+      font-size: 17px;
+    }
+    input::placeholder { color: #756995; }
+    input:focus-visible, button:focus-visible {
+      outline: 3px solid var(--cyan);
+      outline-offset: 3px;
+    }
+    button {
+      border: 0;
+      border-radius: 13px;
+      color: var(--text);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .primary {
+      padding: 14px 22px;
+      color: #0a0714;
+      background: linear-gradient(100deg, var(--cyan), var(--violet));
+      box-shadow: 0 8px 26px #6e50ff70;
+    }
+    button:hover { filter: brightness(1.1); }
+    .result {
+      min-height: 150px;
+      padding: 28px 4px 4px;
+      display: grid;
+      justify-items: center;
+      align-content: center;
+      gap: 12px;
+      text-align: center;
+    }
+    .placeholder { color: #82779f; font-style: italic; }
+    .label, .history h2 {
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: .24em;
+      text-transform: uppercase;
+    }
+    .name {
+      overflow-wrap: anywhere;
+      font-size: clamp(2rem, 8vw, 3.25rem);
+      font-weight: 800;
+      line-height: 1.15;
+      background: linear-gradient(100deg, #fff, var(--cyan) 45%, var(--pink));
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px #6fe3ff55);
+    }
+    .transformation {
+      max-width: 100%;
+      padding: 8px 13px;
+      border: 1px solid #b07cff30;
+      border-radius: 10px;
+      background: #0005;
+      color: var(--muted);
+      font: 14px/1.6 Consolas, "Courier New", monospace;
+      overflow-wrap: anywhere;
+    }
+    .old { color: #ff8aa8; text-decoration: line-through; }
+    .arrow { margin: 0 7px; color: var(--violet); }
+    .new { color: var(--cyan); }
+    .suffix { color: var(--pink); font-weight: 700; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+    .secondary {
+      padding: 9px 15px;
+      border: 1px solid #b07cff60;
+      background: #b07cff20;
+    }
+    .history {
+      margin-top: 20px;
+      padding: 20px 22px;
+      border: 1px solid #b07cff25;
+      border-radius: 18px;
+      background: #140e2c99;
+    }
+    .history h2 { margin-bottom: 13px; }
+    .history-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 6px 12px;
+      border: 1px solid #6fe3ff50;
+      border-radius: 999px;
+      background: #6fe3ff12;
+      font-size: 14px;
+    }
+    .chip small { color: var(--muted); }
+    .empty { color: #82779f; font-size: 14px; font-style: italic; }
+    footer { margin-top: 22px; color: #82779f; text-align: center; font-size: 13px; }
+    footer strong { color: var(--muted); }
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 18px;
+      left: 16px;
+      width: fit-content;
+      max-width: calc(100% - 32px);
+      margin: auto;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: linear-gradient(100deg, var(--cyan), var(--violet));
+      color: #0a0714;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+      transition: opacity .2s, transform .2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    @media (prefers-reduced-motion: no-preference) {
+      .sigil { animation: float 6s ease-in-out infinite; }
+      @keyframes float { 50% { transform: translateY(-7px) rotate(4deg); } }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <svg class="sigil" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#6fe3ff"/><stop offset=".5" stop-color="#b07cff"/><stop offset="1" stop-color="#ff7ce0"/>
+        </linearGradient></defs>
+        <circle cx="50" cy="50" r="44" stroke="url(#g)" stroke-width="2.5" opacity=".7"/>
+        <circle cx="50" cy="50" r="30" stroke="url(#g)" opacity=".5"/>
+        <path d="M50 14 58 42 86 50 58 58 50 86 42 58 14 50 42 42Z" fill="url(#g)"/>
+        <circle cx="50" cy="50" r="6" fill="#0a0714"/>
+      </svg>
+      <h1>Верити‑имя</h1>
+      <p>Введи любое имя — получи его на языке <strong>верити</strong></p>
+    </header>
+
+    <section class="panel" aria-label="Генератор имени">
+      <form id="nameForm">
+        <input id="nameInput" type="text" maxlength="40" autocomplete="off" placeholder="Например: Алиса, Марк, София…" aria-label="Имя для преобразования">
+        <button class="primary" type="submit">Преобразовать ✦</button>
+      </form>
+      <div class="result" id="result" aria-live="polite">
+        <div class="placeholder">Введи имя и нажми «Преобразовать»</div>
+      </div>
+    </section>
+
+    <section class="history" aria-labelledby="historyTitle">
+      <h2 id="historyTitle">История</h2>
+      <div class="history-list" id="historyList"></div>
+    </section>
+    <footer>Правило верити: убрать конечную гласную и добавить <strong>‑ити‑</strong></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const vowels = "аеёиоуыэюяaeiouy";
+      const suffix = "ити";
+      const historyKey = "verity_history_v1";
+      const maxHistory = 14;
+      const form = document.getElementById("nameForm");
+      const input = document.getElementById("nameInput");
+      const result = document.getElementById("result");
+      const historyList = document.getElementById("historyList");
+      const toast = document.getElementById("toast");
+      let toastTimer;
+
+      function transform(raw) {
+        const inputName = raw.trim().replace(/\s+/g, " ");
+        if (!inputName) return null;
+        const parts = inputName.split(" ");
+        const last = parts.pop();
+        let base = last;
+        let removed = "";
+        const finalChar = Array.from(last).at(-1);
+        if (finalChar && vowels.includes(finalChar.toLowerCase())) {
+          removed = finalChar;
+          base = Array.from(last).slice(0, -1).join("");
+        }
+        if (!base) {
+          base = last;
+          removed = "";
+        }
+        const prefix = parts.join(" ");
+        return { input: inputName, last, base, removed, result: `${prefix ? `${prefix} ` : ""}${base}${suffix}` };
+      }
+
+      function readHistory() {
+        try {
+          const value = JSON.parse(localStorage.getItem(historyKey) || "[]");
+          return Array.isArray(value) ? value.filter(item =>
+            item && typeof item.input === "string" && typeof item.result === "string"
+          ).slice(0, maxHistory) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function renderHistory(items) {
+        historyList.replaceChildren();
+        if (!items.length) {
+          const empty = document.createElement("span");
+          empty.className = "empty";
+          empty.textContent = "Пока пусто…";
+          historyList.append(empty);
+          return;
+        }
+        for (const item of items) {
+          const button = document.createElement("button");
+          button.className = "chip";
+          button.type = "button";
+          button.title = "Скопировать результат";
+          button.append(document.createTextNode(item.result + " "));
+          const original = document.createElement("small");
+          original.textContent = `← ${item.input}`;
+          button.append(original);
+          button.addEventListener("click", () => copyText(item.result));
+          historyList.append(button);
+        }
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`Скопировано: ${text}`);
+        } catch {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.append(area);
+          area.select();
+          const copied = document.execCommand("copy");
+          area.remove();
+          showToast(copied ? `Скопировано: ${text}` : "Не удалось скопировать");
+        }
+      }
+
+      function renderResult(data) {
+        result.replaceChildren();
+        if (!data) {
+          const placeholder = document.createElement("div");
+          placeholder.className = "placeholder";
+          placeholder.textContent = "Введи имя и нажми «Преобразовать»";
+          result.append(placeholder);
+          return;
+        }
+
+        const label = document.createElement("div");
+        label.className = "label";
+        label.textContent = "Верити‑имя";
+        const name = document.createElement("div");
+        name.className = "name";
+        name.textContent = data.result;
+        const transformation = document.createElement("div");
+        transformation.className = "transformation";
+        transformation.append(document.createTextNode(data.last));
+        const arrow = document.createElement("span");
+        arrow.className = "arrow";
+        arrow.textContent = "→";
+        const base = document.createElement("span");
+        base.className = "new";
+        base.textContent = data.base;
+        const ending = document.createElement("span");
+        ending.className = "suffix";
+        ending.textContent = suffix;
+        transformation.append(arrow, base, ending, document.createTextNode("  "));
+        const removed = document.createElement("span");
+        removed.className = data.removed ? "old" : "";
+        removed.textContent = data.removed ? `(снята: ${data.removed})` : "(гласная не снималась)";
+        transformation.append(removed);
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+        const copy = document.createElement("button");
+        copy.className = "secondary";
+        copy.type = "button";
+        copy.textContent = "📋 Скопировать";
+        copy.addEventListener("click", () => copyText(data.result));
+        const again = document.createElement("button");
+        again.className = "secondary";
+        again.type = "button";
+        again.textContent = "↻ Ещё раз";
+        again.addEventListener("click", () => {
+          input.value = "";
+          input.focus();
+        });
+        actions.append(copy, again);
+        result.append(label, name, transformation, actions);
+      }
+
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const data = transform(input.value);
+        if (!data) {
+          input.focus();
+          showToast("Введи имя 🙂");
+          return;
+        }
+        renderResult(data);
+        const items = [data, ...readHistory().filter(item => item.result !== data.result)].slice(0, maxHistory);
+        try {
+          localStorage.setItem(historyKey, JSON.stringify(items));
+        } catch {
+          showToast("История недоступна в этом браузере");
+        }
+        renderHistory(items);
+      });
+
+      renderHistory(readHistory());
+    })();
+  </script>
+</body>
+</html>
